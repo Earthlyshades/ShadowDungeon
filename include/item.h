@@ -1,3 +1,5 @@
+#pragma once
+
 #include "entity.h"
 
 typedef struct item{ // att items are effect items. there are no weapons. js pots
@@ -6,6 +8,6 @@ typedef struct item{ // att items are effect items. there are no weapons. js pot
     struct item *next;
 } Item;
 
-Item *createItem(const char*, const int);   
+Item *createItem(const char*, const STATUSES);   
 
 void useItem(Player*, Item*);

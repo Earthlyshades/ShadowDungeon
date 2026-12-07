@@ -16,22 +16,17 @@ Player *newPlayer(int Ox,int Oy){
     return n;
 }
 
-Skelly *newSkelly(int Ox,int Oy) {
-    Skelly *n = malloc(sizeof(Skelly));
-    if(!n){printf("Error making new skelly.\n"); return NULL;}
-    
-    n->att = 5; n->def = 7; n->HP = 30;
-    n->x = Ox; n->y = Oy;
+Monster *newMonster(monsterType mType, int Ox, int Oy){
+    Monster *n = malloc(sizeof(Monster));
+    if(!n) {printf("Error creating a new monster.\n"); return NULL;}
 
-    return n;
-}
+    n->MonsterType = mType; n->x = Ox; n->y=Oy;
 
-Goblin *newGoblin(int Ox,int Oy) {
-    Goblin *n = malloc(sizeof(Goblin));
-    if(!n){printf("Error making new goblin.\n"); return NULL;}
-
-    n->att = 10; n->def = 3; n->HP = 20;
-    n->x = Ox; n->y = Oy;
+    if(n->MonsterType == SKELLY){
+        n->att = 5; n->def = 7; n->HP = 20;
+    } else if (n->MonsterType == GOBLIN){
+        n->att = 10; n->def = 3; n->HP = 30;
+    }
 
     return n;
 }
@@ -54,75 +49,24 @@ void dealDamageByPlayer(Player *p, double *damage){
     }
 }
 
-
-void skellyAttack(Player *p, Skelly *s){
-    dealDamage(p,s->att);
+void monsterAttack(Player *p, Monster *m){
+    dealDamage(p, m->att);
 }
 
-void goblinAttack(Player *p, Goblin *g){
-    dealDamage(p, g->att);
-}
+void seekPlayer(Player *p, Monster *m){
+    if (p->x == m->x){ //Dont change x
+        if(p->y > m->y){m->y++;}
+        else if(p->y < m->y) {m->y--;}
 
-void seekPlayerSkelly(Player *p, Skelly *s) {
-    if (p->x == s->x){ //Dont change x
-        if(p->y > s->y){s->y++;}
-        else if(p->y < s->y) {s->y--;}
-
-    }else if(p->x > s->x){
-        if(p->y > s->y){s->y++;}
-        else if(p->y < s->y) {s->y--;}
-        s->x++; // Add skeleton's x
+    }else if(p->x > m->x){
+        if(p->y > m->y){m->y++;}
+        else if(p->y < m->y) {m->y--;}
+        m->x++; // Add goblin's x
         //Without a purely else block, the == option does nothing. As intended.
 
     }else{
-        if(p->y > s->y){s->y++;}
-        else if(p->y < s->y) {s->y--;}
-        s->x--;
+        if(p->y > m->y){m->y++;}
+        else if(p->y < m->y) {m->y--;}
+        m->x--;
     }
-}
-
-void seekPlayerGoblin(Player *p, Goblin *g) {
-    if (p->x == g->x){ //Dont change x
-        if(p->y > g->y){g->y++;}
-        else if(p->y < g->y) {g->y--;}
-
-    }else if(p->x > g->x){
-        if(p->y > g->y){g->y++;}
-        else if(p->y < g->y) {g->y--;}
-        g->x++; // Add goblin's x
-        //Without a purely else block, the == option does nothing. As intended.
-
-    }else{
-        if(p->y > g->y){g->y++;}
-        else if(p->y < g->y) {g->y--;}
-        g->x--;
-    }
-}
-
-void poison(Player *p) {
-    p->STATUS |= STATUS_POISONED;
-}
-
-void blind(Player *p) {
-    p->STATUS |= STATUS_BLINDED;
-}
-
-void shield(Player *p) {
-    p->STATUS |= STATUS_SHIELDED;
-}
-
-void strength(Player *p) { 
-    p->STATUS |= STATUS_STRENGTHENED;
-}
-
-void normalize(Player *p) {
-    p->STATUS = 0;
-}
-
-void weaken(Player *p){
-    p->STATUS |= STATUS_WEAK;
-}
-
-void toggleStatus(Player *p, char c){
-    p->STATUS ^= c;
 }
