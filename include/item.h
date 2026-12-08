@@ -1,6 +1,7 @@
 #pragma once
 
 #include "entity.h"
+#include <stdbool.h>
 
 typedef struct item{ // att items are effect items. there are no weapons. js pots
     const char *name;
@@ -10,4 +11,6 @@ typedef struct item{ // att items are effect items. there are no weapons. js pot
 
 Item *createItem(const char*, const STATUSES);   
 
-void useItem(Player*, Item*);
+bool useItem(Player*);
+
+bool add_to_inventory(Player*,Item*);

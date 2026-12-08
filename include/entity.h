@@ -1,5 +1,7 @@
 #pragma once
 
+#define INVENTORY_MAX 5
+
 typedef enum {
     STATUS_NORMAL = (0 << 0),
     STATUS_POISONED = (1 << 0),
@@ -9,8 +11,6 @@ typedef enum {
     STATUS_WEAK = (1 << 4)
 } STATUSES;
 
-#include "engine.h"
-
 typedef struct player{
     unsigned int STATUS;
     int x,y;
@@ -18,8 +18,8 @@ typedef struct player{
     double HP;
     double att, def;
 
-    long int *inventory;
-
+    struct item *inventory;
+    int inv_count;
 } Player;
 
 typedef enum {SKELLY, GOBLIN} monsterType;

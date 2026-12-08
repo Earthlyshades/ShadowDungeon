@@ -9,7 +9,7 @@ Player *newPlayer(int Ox,int Oy){
     n->att = 20; n->def = 10;
     n->STATUS = 0; n->HP = 100;
     n->x = Ox; n->y = Oy;
-    n->inventory = malloc(3*sizeof(char*)); //3 inventory slots for 3 strings of item names
+    n->inventory = NULL; n->inv_count = 0;
 
     if(!n->inventory){printf("Error creating inventory of player.\n"); n->inventory = NULL;}
 
