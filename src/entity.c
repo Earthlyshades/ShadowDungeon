@@ -34,7 +34,7 @@ Monster *newMonster(monsterType mType, int Ox, int Oy){
 void dealDamage(Player *player, double damage){
     if (player->STATUS & STATUS_SHIELDED){
         player->HP -= (damage*0.8);
-    } else if (player->STATUS | STATUS_POISONED){
+    } else if (player->STATUS & STATUS_POISONED){
         player->HP -= (damage*1.2);
     } else {
         player->HP -= damage;

@@ -38,7 +38,7 @@ void configure_terminal(){
     atexit(reset_terminal);
 }
 
-void signal_handler(__attribute_maybe_unused__ int signum){ //Handling exit signal to properly reset terminal
+void signal_handler(__attribute((unused)) int signum){ //Handling exit signal to properly reset terminal
     running = false;
 }
 
