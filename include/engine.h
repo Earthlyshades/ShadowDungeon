@@ -6,6 +6,9 @@
 typedef struct gamestate{
     Player *p;
     Cell **map;
+    int level;
+    int attempts;
+    const char *state;
 } GameState;
 
 void player_movement(Player*, int, Cell**);

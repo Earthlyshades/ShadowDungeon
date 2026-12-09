@@ -5,6 +5,7 @@
 // #include "../include/map.h"
 
 #include <termios.h>
+#include <time.h>
 #include <unistd.h>
 // #include <time.h>
 // #include <signal.h>
@@ -42,6 +43,7 @@ void signal_handler(__attribute_maybe_unused__ int signum){ //Handling exit sign
 }
 
 int main(){
+    srand(time(NULL));
     GameRunning(&running);
 
     return 0;

@@ -1,6 +1,7 @@
 #pragma once
 
 #define INVENTORY_MAX 5
+#include <string.h>
 
 typedef enum {
     STATUS_NORMAL = (0 << 0),
@@ -12,6 +13,7 @@ typedef enum {
 } STATUSES;
 
 typedef struct player{
+    const char *name;
     unsigned int STATUS;
     int x,y;
 
@@ -32,7 +34,7 @@ typedef struct monster{
     double att, def;
 } Monster;
 
-Player *newPlayer(int,int); // There should be some sort of other engine function to determine 
+Player *newPlayer(const char*,int,int); // There should be some sort of other engine function to determine 
 Monster *newMonster(monsterType,int,int); // where they should spawn
 
 void dealDamageToPlayer(Player*, double);
@@ -41,3 +43,5 @@ void dealDamageByPlayer(Player*, double*);
 void monsterAttack(Player*, Monster*);
 
 void seekPlayer(Player*, Monster*);
+
+char *status_name(STATUSES);

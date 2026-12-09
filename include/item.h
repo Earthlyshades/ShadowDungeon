@@ -9,8 +9,11 @@ typedef struct item{ // att items are effect items. there are no weapons. js pot
     struct item *next;
 } Item;
 
-Item *createItem(const char*, const STATUSES);   
+Item *create_item(const STATUSES);  
+Item *random_item();
 
-bool useItem(Player*);
+bool use_item(Player*);
 
 bool add_to_inventory(Player*,Item*);
+
+int show_inventory(Player *, int row,int col); // For rendering

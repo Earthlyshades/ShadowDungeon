@@ -10,6 +10,9 @@
 
 #define RENDER_WIDTH 50
 #define RENDER_HEIGHT 18
+#define FPS 10
+static int status_countdown = 30*FPS;
+
 
 
 int read_key(char *buff, int k){
@@ -37,6 +40,7 @@ void player_movement(Player *p, int key, Cell **map){
         case 'S': case 's': ny++; break; // down = larger y
         case 'A': case 'a': nx--; break;
         case 'D': case 'd': nx++; break;
+        case 'u': use_item(p); status_countdown = 30*FPS; return;
         default: return;
     }
 
@@ -50,7 +54,6 @@ void player_movement(Player *p, int key, Cell **map){
     if (here->item && add_to_inventory(p, here->item)) here->item = NULL;
 }
 
-
 void render(GameState *CurrentGame){
     Cell **map = CurrentGame->map;
     Player *player = CurrentGame->p;
@@ -58,8 +61,20 @@ void render(GameState *CurrentGame){
     printf("\e[2J");// Clear screen
     printf("\e[1;1H");//Move to upper left corner
 
+    for(int i=0;i<81;i++){printf("=");} printf("\n");
+
+    printf(" SHADOW DUNGEON | Level: %d | Attempt: %d | State: %s\n", 
+            CurrentGame->level, CurrentGame->attempts, CurrentGame->state);
+
+    for(int i=0;i<81;i++){printf("=");} printf("\n");
+
+    printf(" X: %d Y: %d", player->x,player->y);
+    
+    printf("\n");
+    
+    printf(" ");
     for(int i = 0; i<RENDER_WIDTH+2;i++){ // Top boarder at width +2 
-        printf("X");
+        printf("#");
     }
     printf("\n");
 
@@ -73,23 +88,43 @@ void render(GameState *CurrentGame){
     if (top_left_x > MAP_SIZE - RENDER_WIDTH) top_left_x = MAP_SIZE - RENDER_WIDTH;
 
     for(int row=top_left_y;row<(top_left_y+RENDER_HEIGHT);row++){
-        printf("X");
+        printf(" #");
         for (int col=top_left_x; col<(top_left_x+RENDER_WIDTH); col++) {
+            if(player->STATUS==STATUS_BLINDED) {printf(WALL_STYLE " " RESET);continue;}
             Cell *here = &map[row][col];
             if(here->x==player->x && here->y == player->y) printf(PLAYER_STYLE "@" RESET);
             else if(here->item) printf(ITEM_STYLE "!" RESET);
             else if(here->type == CELL_TILE) printf(FLOOR_STYLE"." RESET);
-            if(here->type == CELL_WALL) printf(WALL_STYLE"#" RESET);
+            if(here->type == CELL_WALL) printf(WALL_STYLE" " RESET);
 
         }
-        printf("X\n");
+        printf("#\n");
     }
 
 
+    printf(" ");
     for(int i = 0; i<RENDER_WIDTH+2;i++){ // Bottom boarder at width +2 
-        printf("X");
+        printf("#");
     }
     printf("\n");
+
+    int row = 4;
+    printf("\e7");
+    printf("\e[%d;55H | Hero: %s",row++, player->name);
+    printf("\e[%d;55H | HP: %0.2lf/100",row++, player->HP);
+    printf("\e[%d;55H |  ",row++);
+    printf("\e[%d;55H | Atk: %0.2lf | Def: %0.2lf",row++, player->att,player->def);
+    printf("\e[%d;55H | Status: %s",row++, status_name(player->STATUS));
+    printf("\e[%d;55H |  ",row++);
+    printf("\e[%d;55H | Inventory: ",row++);row = show_inventory(player,row,55);
+    printf("\e[%d;55H |  ",row++);
+    printf("\e[%d;55H | Controls:",row++);
+    printf("\e[%d;55H |  [WASD] Move",row++);
+    printf("\e[%d;55H |  [u] Use Item",row++);
+    printf("\e[%d;55H |  [s] Save Game",row++);
+    printf("\e8");
+
+
 
     fflush(stdout);
 }
@@ -97,11 +132,20 @@ void render(GameState *CurrentGame){
 void GameRunning(volatile bool *run){
     GameState CurrentGame; // Lets set up the game
 
-    Player *player = newPlayer(0, 0); //First up create player at 0,0
+    Player *player = newPlayer("ShadowKnight",0, 0); //First up create player at 0,0
     if (!player) run = false; // We need to make sure 0,0 is always a walkable tile
     else CurrentGame.p = player;
 
-    Cell **map = load_map("maps/level1.map");
+    CurrentGame.level = 1; CurrentGame.state = "Playing"; CurrentGame.attempts = 1;
+
+    const char *lev = "maps/level";
+    const char *suff = ".map";
+    char buff[50];
+
+    // Safely format and concatenate into 'result'
+    snprintf(buff, sizeof(buff), "%s%d%s", lev, CurrentGame.level, suff);
+
+    Cell **map = load_map(buff);
     if(!map) run = false;
     else CurrentGame.map = map;
 
@@ -115,8 +159,14 @@ void GameRunning(volatile bool *run){
         int key = read_input();
         player_movement(CurrentGame.p, key,CurrentGame.map);
         render(&CurrentGame);
-        printf("%d : %d\n",  player->x, player->y);
-
+        if(player->STATUS != STATUS_NORMAL){
+            printf("Effect timer: %d\n", status_countdown);
+            status_countdown--;
+            if(status_countdown<=0) {
+                player->STATUS = STATUS_NORMAL;
+                status_countdown=30*FPS;
+            }
+        }
         fflush(stdout);
 
         req.tv_nsec=0.1*1000000000;

@@ -2,13 +2,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-Player *newPlayer(int Ox,int Oy){
+Player *newPlayer(const char *name,int Ox,int Oy){
     Player *n = malloc(sizeof(Player));
     if(!n){printf("Error making new player.\n"); return NULL;}
 
     n->att = 20; n->def = 10;
     n->STATUS = 0; n->HP = 100;
-    n->x = Ox; n->y = Oy;
+    n->x = Ox; n->y = Oy; n->name = name;
     n->inventory = NULL; n->inv_count = 0;
 
     if(!n->inventory){printf("Error creating inventory of player.\n"); n->inventory = NULL;}
@@ -69,4 +69,14 @@ void seekPlayer(Player *p, Monster *m){
         else if(p->y < m->y) {m->y--;}
         m->x--;
     }
+}
+
+char *status_name(STATUSES stat){
+    if(stat == STATUS_NORMAL) return "Normal";
+    if(stat == STATUS_POISONED) return "Poisoned";
+    if(stat == STATUS_BLINDED) return "Blinded";
+    if(stat == STATUS_SHIELDED) return "Shielded";
+    if(stat == STATUS_STRENGTHENED) return "Strengthened";
+    if(stat == STATUS_WEAK) return "Weakened";
+    return "Null";
 }

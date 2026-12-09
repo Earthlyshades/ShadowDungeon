@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 Cell *makeCell(CellType type, int Ox, int Oy){
     Cell *c = malloc(sizeof(Cell));
@@ -27,6 +28,25 @@ void free_map(Cell **map){
         free(map[row]);
     }
     free(map);
+}
+
+void load_items_to_map(Cell **map){
+    int count = 30; int placed = 0, attempts = 0;
+    while (placed < count && attempts < 10000){
+        attempts++;
+        int y = rand() % MAP_SIZE;
+        int x = rand() % MAP_SIZE;
+        Cell *here = &map[y][x];
+
+        if (!here->walkable || here->item) continue;   // walls and taken cells
+        if (x == 0 && y == 0) continue;                // spawn tile
+
+        Item *it = random_item();
+        if (!it) continue;
+
+        here->item = it;
+        placed++;
+    }
 }
 
 Cell **load_map(const char *fileName){
@@ -63,6 +83,8 @@ Cell **load_map(const char *fileName){
         }
     }
     fclose(file1);
+
+    load_items_to_map(grid);
 
     return grid;
 }
