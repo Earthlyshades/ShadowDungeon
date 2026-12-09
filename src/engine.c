@@ -8,6 +8,9 @@
 #include <time.h>
 #include <unistd.h>
 
+#define RENDER_WIDTH 50
+#define RENDER_HEIGHT 18
+
 
 int read_key(char *buff, int k){
     return (int)buff[k];
@@ -30,23 +33,65 @@ int read_input(){
 void player_movement(Player *p, int key, Cell **map){
     int nx = p->x, ny = p->y;
     switch (key) {
-        case 'W': case 'w': ny++; break;
+        case 'W': case 'w': ny--; break; // up = smaller y (row)
+        case 'S': case 's': ny++; break; // down = larger y
         case 'A': case 'a': nx--; break;
-        case 'S': case 's': ny--; break;
         case 'D': case 'd': nx++; break;
         default: return;
     }
 
     if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE) return;
 
-    Cell *here = &map[ny][nx];
-    if(!here->walkable) return; // If we walked into a wall dont proceed to update player position
+    Cell *here = &map[ny][nx]; // y first, then x -> row,col
+    if (!here->walkable) return;
 
     p->x = nx; p->y = ny;
 
-    if (here->item && add_to_inventory(p, here->item)){ // If there is an item and we can add it to inventory
-        here->item = NULL;
-    }   
+    if (here->item && add_to_inventory(p, here->item)) here->item = NULL;
+}
+
+
+void render(GameState *CurrentGame){
+    Cell **map = CurrentGame->map;
+    Player *player = CurrentGame->p;
+
+    printf("\e[2J");// Clear screen
+    printf("\e[1;1H");//Move to upper left corner
+
+    for(int i = 0; i<RENDER_WIDTH+2;i++){ // Top boarder at width +2 
+        printf("X");
+    }
+    printf("\n");
+
+    int top_left_y = player->y - RENDER_HEIGHT / 2;
+    int top_left_x = player->x - RENDER_WIDTH  / 2;
+
+    if (top_left_y < 0) top_left_y = 0;
+    if (top_left_y > MAP_SIZE - RENDER_HEIGHT) top_left_y = MAP_SIZE - RENDER_HEIGHT;
+
+    if (top_left_x < 0) top_left_x = 0;
+    if (top_left_x > MAP_SIZE - RENDER_WIDTH) top_left_x = MAP_SIZE - RENDER_WIDTH;
+
+    for(int row=top_left_y;row<(top_left_y+RENDER_HEIGHT);row++){
+        printf("X");
+        for (int col=top_left_x; col<(top_left_x+RENDER_WIDTH); col++) {
+            Cell *here = &map[row][col];
+            if(here->x==player->x && here->y == player->y) printf(PLAYER_STYLE "@" RESET);
+            else if(here->item) printf(ITEM_STYLE "!" RESET);
+            else if(here->type == CELL_TILE) printf(FLOOR_STYLE"." RESET);
+            if(here->type == CELL_WALL) printf(WALL_STYLE"#" RESET);
+
+        }
+        printf("X\n");
+    }
+
+
+    for(int i = 0; i<RENDER_WIDTH+2;i++){ // Bottom boarder at width +2 
+        printf("X");
+    }
+    printf("\n");
+
+    fflush(stdout);
 }
 
 void GameRunning(volatile bool *run){
@@ -69,11 +114,12 @@ void GameRunning(volatile bool *run){
     while(*run){
         int key = read_input();
         player_movement(CurrentGame.p, key,CurrentGame.map);
+        render(&CurrentGame);
         printf("%d : %d\n",  player->x, player->y);
+
         fflush(stdout);
 
         req.tv_nsec=0.1*1000000000;
         nanosleep(&req, &rem);
     }
 }
-

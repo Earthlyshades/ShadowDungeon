@@ -26,3 +26,5 @@ int read_input();
 
 
 void GameRunning(volatile bool *run);
+
+void render(GameState*);

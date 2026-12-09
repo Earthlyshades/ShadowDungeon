@@ -48,15 +48,18 @@ Cell **load_map(const char *fileName){
                 fclose(file1); return NULL;
             }
             
-            int type, x, y, vis, walk;
-            if (sscanf(buff, "%d %d %d %d %d", &type, &x, &y, &vis, &walk) != 5) {
+            int type, fx, fy, vis, walk;
+            if (sscanf(buff, "%d %d %d %d %d", &type, &fx, &fy, &vis, &walk) != 5) { 
                 printf("Bad line at row %d, col %d.\n", row, col);
                 free_map(grid); fclose(file1); return NULL;
             }
 
-            Cell *c = &grid[row][col];
-            c->type = (CellType)type; c->x = x;c->y = y; c->visible = vis; c->walkable = walk;
-            // c->item is already NULL from calloc
+            Cell *cell = &grid[row][col];
+            cell->type = (CellType)type;
+            cell->x = col;                // x is the column
+            cell->y = row;                // y is the row
+            cell->visible = vis;
+            cell->walkable = walk; // c.next is already NULL since we used calloc
         }
     }
     fclose(file1);
