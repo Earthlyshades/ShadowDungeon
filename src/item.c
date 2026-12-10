@@ -68,7 +68,6 @@ int show_inventory(Player *p, int row, int col){
 
     if(!cursor) {printf("Empty"); return row;}
 
-    int n = 1;
     for(int i=0;i<5;i++){
         printf("\e[%d;%dH | - %s",row++, col, cursor->name);
         if (cursor->next) {

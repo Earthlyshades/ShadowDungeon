@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #define INVENTORY_MAX 5
 #include <string.h>
 
@@ -34,14 +35,17 @@ typedef struct monster{
     double att, def;
 } Monster;
 
-Player *newPlayer(const char*,int,int); // There should be some sort of other engine function to determine 
-Monster *newMonster(monsterType,int,int); // where they should spawn
+Player *newPlayer(const char*,int,int); // There should be some sort of other engine 
+Monster *newMonster(monsterType,int,int); // function to determine where they should spawn
 
-void dealDamageToPlayer(Player*, double);
-void dealDamageByPlayer(Player*, double*);
+void kill_monster(Monster*);
+
+bool dealDamageToPlayer(Player*, Monster *);
+bool dealDamageByPlayer(Player*, Monster *);
 
 void monsterAttack(Player*, Monster*);
 
-void seekPlayer(Player*, Monster*);
-
 char *status_name(STATUSES);
+
+Monster *random_monster(int,int);
+

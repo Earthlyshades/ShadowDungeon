@@ -1,4 +1,5 @@
 #include "../include/entity.h"
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -31,44 +32,40 @@ Monster *newMonster(monsterType mType, int Ox, int Oy){
     return n;
 }
 
-void dealDamage(Player *player, double damage){
-    if (player->STATUS & STATUS_SHIELDED){
-        player->HP -= (damage*0.8);
-    } else if (player->STATUS & STATUS_POISONED){
-        player->HP -= (damage*1.2);
-    } else {
-        player->HP -= damage;
-    }
+void kill_monster(Monster *m){
+    free(m);
 }
 
-void dealDamageByPlayer(Player *p, double *damage){
-    if (p->STATUS & STATUS_STRENGTHENED){
-        *damage *= 1.2;
-    }else if (p->STATUS & STATUS_WEAK){
-        *damage *= 0.8;
+bool dealDamageToPlayer_check_dead(Player *player, Monster *monster){
+    double damage = monster->att;
+    double defense_muliplier = ((player->def)/15.0)*0.5;
+
+    if (player->STATUS & STATUS_SHIELDED) damage*= 0.8;
+    if (player->STATUS & STATUS_POISONED) damage*= 1.2;
+
+    player->HP-=(damage*defense_muliplier);
+
+    if (player->HP <= 0) {
+        return true;
     }
+
+    return false;
 }
 
-void monsterAttack(Player *p, Monster *m){
-    dealDamage(p, m->att);
-}
+bool dealDamageByPlayer_check_dead(Player *p, Monster *monster){
+    double damage = p->att;
+    double defense_muliplier = ((monster->def)/15.0)*0.5;
 
-void seekPlayer(Player *p, Monster *m){
-    if (p->x == m->x){ //Dont change x
-        if(p->y > m->y){m->y++;}
-        else if(p->y < m->y) {m->y--;}
+    if (p->STATUS & STATUS_STRENGTHENED) damage *= 1.2;
+    if (p->STATUS & STATUS_WEAK) damage *= 0.8;
 
-    }else if(p->x > m->x){
-        if(p->y > m->y){m->y++;}
-        else if(p->y < m->y) {m->y--;}
-        m->x++; // Add goblin's x
-        //Without a purely else block, the == option does nothing. As intended.
+    monster->HP -= (damage*defense_muliplier);
 
-    }else{
-        if(p->y > m->y){m->y++;}
-        else if(p->y < m->y) {m->y--;}
-        m->x--;
+    if (monster->HP <= 0) {
+        return true;
     }
+
+    return false;
 }
 
 char *status_name(STATUSES stat){
@@ -80,3 +77,11 @@ char *status_name(STATUSES stat){
     if(stat == STATUS_WEAK) return "Weakened";
     return "Null";
 }
+
+Monster *random_monster(int x, int y){
+    switch (rand() % 2) { 
+        case 0: return newMonster(SKELLY, x, y);
+        default: return newMonster(GOBLIN, x, y);
+    }
+}
+

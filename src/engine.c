@@ -4,14 +4,16 @@
 #include <stdbool.h>
 #include <stdio.h>
 // #include <stdlib.h>
+// #include <stdlib.h>
 #include <sys/cdefs.h>
 #include <time.h>
 #include <unistd.h>
 
 #define RENDER_WIDTH 50
 #define RENDER_HEIGHT 18
-#define FPS 10
-static int status_countdown = 30*FPS;
+#define FPS 60
+#define THIRTY_TIMER 30*(FPS)
+static int status_countdown = THIRTY_TIMER;
 
 
 
@@ -40,19 +42,36 @@ void player_movement(Player *p, int key, Cell **map){
         case 'S': case 's': ny++; break; // down = larger y
         case 'A': case 'a': nx--; break;
         case 'D': case 'd': nx++; break;
-        case 'u': use_item(p); status_countdown = 30*FPS; return;
+        case 'u': use_item(p); status_countdown = THIRTY_TIMER; return;
         default: return;
     }
 
     if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE) return;
 
     Cell *here = &map[ny][nx]; // y first, then x -> row,col
-    if (!here->walkable) return;
+    if (!here->walkable || here->monster) return;
 
     p->x = nx; p->y = ny;
 
     if (here->item && add_to_inventory(p, here->item)) here->item = NULL;
 }
+
+bool is_monster_close(GameState *CurrentGame, int row, int col){
+    Cell **map = CurrentGame->map;
+
+    int r0 = (row-3 < 0) ? 0 : row-3; // Max function between row-3 and 0
+    int c0 = (col-3 < 0) ? 0 : col-3;
+    int r1 = (row+3 > MAP_SIZE) ? MAP_SIZE : row+3; // Min function between row+3 and MAP_SIZE
+    int c1 = (col+3 > MAP_SIZE) ? MAP_SIZE : col+3;
+
+    for(int r = r0; r < r1; r++){
+        for(int c = c0; c < c1; c++){
+            if(map[r][c].monster) return true;
+        }
+    }
+    return false;
+}
+
 
 void render(GameState *CurrentGame){
     Cell **map = CurrentGame->map;
@@ -92,7 +111,17 @@ void render(GameState *CurrentGame){
         for (int col=top_left_x; col<(top_left_x+RENDER_WIDTH); col++) {
             if(player->STATUS==STATUS_BLINDED) {printf(WALL_STYLE " " RESET);continue;}
             Cell *here = &map[row][col];
+            monsterType testType = 3;
+
+            if(is_monster_close(CurrentGame, row, col)){
+                //TODO: Make a game fighting render
+            }
+
             if(here->x==player->x && here->y == player->y) printf(PLAYER_STYLE "@" RESET);
+            else if(here->monster) {
+                if (testType == SKELLY) printf(MONSTER_STYLE"$"RESET);
+                else printf(MONSTER_STYLE"G"RESET);
+            }
             else if(here->item) printf(ITEM_STYLE "!" RESET);
             else if(here->type == CELL_TILE) printf(FLOOR_STYLE"." RESET);
             if(here->type == CELL_WALL) printf(WALL_STYLE" " RESET);
@@ -149,6 +178,10 @@ void GameRunning(volatile bool *run){
     if(!map) run = false;
     else CurrentGame.map = map;
 
+    int monster_count;
+    load_monsters_to_map(CurrentGame.map, CurrentGame.level,&monster_count);
+    CurrentGame.number_of_monsters = monster_count;
+
     struct timespec req = {};
     struct timespec rem = {};
 
@@ -160,16 +193,16 @@ void GameRunning(volatile bool *run){
         player_movement(CurrentGame.p, key,CurrentGame.map);
         render(&CurrentGame);
         if(player->STATUS != STATUS_NORMAL){
-            printf("Effect timer: %d\n", status_countdown);
+            printf("Effect timer: %0.2lf\n", status_countdown/(double)FPS);
             status_countdown--;
             if(status_countdown<=0) {
                 player->STATUS = STATUS_NORMAL;
-                status_countdown=30*FPS;
+                status_countdown=THIRTY_TIMER;
             }
         }
         fflush(stdout);
 
-        req.tv_nsec=0.1*1000000000;
+        req.tv_nsec=(1/((double)FPS))*1000000000; // 0.1 seconds
         nanosleep(&req, &rem);
     }
 }

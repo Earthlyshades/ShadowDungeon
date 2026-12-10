@@ -22,8 +22,10 @@ void free_map(Cell **map){
 
     for (int row = 0; row < MAP_SIZE; row++){
         if (map[row]) { // Only start looping if the row exists and has columns
-            for (int col = 0; col < MAP_SIZE; col++)
+            for (int col = 0; col < MAP_SIZE; col++){
                 free(map[row][col].item);
+                free(map[row][col].monster);
+            }
         }
         free(map[row]);
     }
@@ -87,4 +89,24 @@ Cell **load_map(const char *fileName){
     load_items_to_map(grid);
 
     return grid;
+}
+
+void load_monsters_to_map(Cell **map, int level, int *out_count){
+    int count = 20*level*1.4; int placed = 0, attempts = 0;
+    while (placed < count && attempts < 10000){
+        attempts++;
+        int y = rand() % MAP_SIZE;
+        int x = rand() % MAP_SIZE;
+        Cell *here = &map[y][x];
+
+        if (!here->walkable || here->monster) continue;   // wall and taken cells
+        if (x < 3 && y < 3) continue;    // spawn tile
+
+        Monster *it = random_monster(x,y);
+        if (!it) continue;
+
+        here->monster = it;
+        placed++;
+    }
+    *out_count=placed;
 }

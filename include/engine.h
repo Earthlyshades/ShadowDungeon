@@ -6,6 +6,7 @@
 typedef struct gamestate{
     Player *p;
     Cell **map;
+    int number_of_monsters;
     int level;
     int attempts;
     const char *state;
@@ -27,7 +28,8 @@ void signal_handler(int signum);
 int read_key(char*, int);
 int read_input();
 
-
 void GameRunning(volatile bool *run);
+
+bool is_monster_close(GameState *CurrentGame, int row, int col);
 
 void render(GameState*);
