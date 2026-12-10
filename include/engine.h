@@ -3,13 +3,18 @@
 #include "map.h"
 #include <stdbool.h>
 
+typedef enum {
+    FIGHTING,
+    WALKING
+}playerStates;
+
 typedef struct gamestate{
-    Player *p;
+    Player *player;
     Cell **map;
     int number_of_monsters;
     int level;
     int attempts;
-    const char *state;
+    playerStates state;
 } GameState;
 
 void player_movement(Player*, int, Cell**);
@@ -30,6 +35,10 @@ int read_input();
 
 void GameRunning(volatile bool *run);
 
-bool is_monster_close(GameState *CurrentGame, int row, int col);
+Cell *is_monster_close(GameState *CurrentGame, int row, int col);
+
+void fight_input(GameState *CurrentGame,Cell *monster_cell, int key);
+
+void fight_render(GameState *CurrentGame, Monster *);
 
 void render(GameState*);

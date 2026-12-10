@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include <unistd.h>
 
 Cell *makeCell(CellType type, int Ox, int Oy){
     Cell *c = malloc(sizeof(Cell));
@@ -109,4 +110,9 @@ void load_monsters_to_map(Cell **map, int level, int *out_count){
         placed++;
     }
     *out_count=placed;
+}
+
+void kill_monster(Cell *c){
+    free(c->monster);
+    c->monster = NULL;
 }

@@ -32,10 +32,6 @@ Monster *newMonster(monsterType mType, int Ox, int Oy){
     return n;
 }
 
-void kill_monster(Monster *m){
-    free(m);
-}
-
 bool dealDamageToPlayer_check_dead(Player *player, Monster *monster){
     double damage = monster->att;
     double defense_muliplier = ((player->def)/15.0)*0.5;
@@ -67,6 +63,31 @@ bool dealDamageByPlayer_check_dead(Player *p, Monster *monster){
 
     return false;
 }
+
+bool ability_one(Player *player, Monster *monster,bool *rendering_ability,bool *ability_usable){
+    player->att = 15;
+    bool dead = dealDamageByPlayer_check_dead(player, monster);    
+    *ability_usable =false;
+    *rendering_ability = true;
+    return dead;
+}
+
+bool ability_two(Player *player, Monster *monster,bool *rendering_ability, bool *ability_usable){
+    player->att = 20;
+    bool dead = dealDamageByPlayer_check_dead(player, monster);    
+    *ability_usable =false;
+    *rendering_ability = true;
+    return dead;
+}
+
+bool ability_three(Player *player, Monster *monster,bool *rendering_ability,bool *ability_usable){
+    player->att = 10;
+    bool dead = dealDamageByPlayer_check_dead(player, monster);
+    *ability_usable =false;
+    *rendering_ability = true;
+    return dead;
+}
+
 
 char *status_name(STATUSES stat){
     if(stat == STATUS_NORMAL) return "Normal";

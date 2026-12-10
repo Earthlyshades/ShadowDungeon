@@ -1,8 +1,11 @@
 #pragma once
 
+#include "config.h"
+
 #include <stdbool.h>
-#define INVENTORY_MAX 5
 #include <string.h>
+
+#define INVENTORY_MAX 5
 
 typedef enum {
     STATUS_NORMAL = (0 << 0),
@@ -38,12 +41,14 @@ typedef struct monster{
 Player *newPlayer(const char*,int,int); // There should be some sort of other engine 
 Monster *newMonster(monsterType,int,int); // function to determine where they should spawn
 
-void kill_monster(Monster*);
 
-bool dealDamageToPlayer(Player*, Monster *);
-bool dealDamageByPlayer(Player*, Monster *);
+bool dealDamageToPlayer_check_dead(Player*, Monster *);
+bool dealDamageByPlayer_check_dead(Player*, Monster *);
 
-void monsterAttack(Player*, Monster*);
+bool ability_one(Player *player, Monster *monster,bool*,bool*);
+bool ability_two(Player *player, Monster *monster,bool*,bool*);
+bool ability_three(Player *player, Monster *monster,bool*,bool*);
+
 
 char *status_name(STATUSES);
 

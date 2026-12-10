@@ -1,5 +1,6 @@
 #include "../include/engine.h"
 #include "../include/entity.h"
+#include "../include/config.h"
 #include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -9,13 +10,17 @@
 #include <time.h>
 #include <unistd.h>
 
-#define RENDER_WIDTH 50
-#define RENDER_HEIGHT 18
-#define FPS 60
 #define THIRTY_TIMER 30*(FPS)
 static int status_countdown = THIRTY_TIMER;
 
+int ABILITY_1_TIMER = 10*(FPS);
+int ABILITY_2_TIMER = 13*(FPS);
+int ABILITY_3_TIMER = 5*(FPS);
 
+const char *display_game_state(playerStates state){
+    if (state == WALKING ) return "Walking";
+    else return "Figting";
+}
 
 int read_key(char *buff, int k){
     return (int)buff[k];
@@ -56,7 +61,7 @@ void player_movement(Player *p, int key, Cell **map){
     if (here->item && add_to_inventory(p, here->item)) here->item = NULL;
 }
 
-bool is_monster_close(GameState *CurrentGame, int row, int col){
+Cell *is_monster_close(GameState *CurrentGame, int row, int col){
     Cell **map = CurrentGame->map;
 
     int r0 = (row-3 < 0) ? 0 : row-3; // Max function between row-3 and 0
@@ -66,16 +71,78 @@ bool is_monster_close(GameState *CurrentGame, int row, int col){
 
     for(int r = r0; r < r1; r++){
         for(int c = c0; c < c1; c++){
-            if(map[r][c].monster) return true;
+            if(map[r][c].monster) return &map[r][c];
         }
     }
-    return false;
+    return NULL;
 }
 
+bool ability1_render = false;
+bool ability2_render = false;
+bool ability3_render = false;
+bool ability1_use = true;
+bool ability2_use = true;
+bool ability3_use = true;
+
+void fight_input(GameState *CurrentGame,Cell *monster_cell, int key){
+    switch (key) {
+        case '1': 
+            if(ability1_use && ability2_use && ability3_use){
+                if(ability_one(CurrentGame->player,monster_cell->monster,&ability1_render,&ability1_use)){
+                    kill_monster(monster_cell);
+                    CurrentGame->state = WALKING;
+                }
+            }break;
+        case '2':
+            if(ability1_use && ability2_use && ability3_use){
+                if(ability_two(CurrentGame->player,monster_cell->monster,&ability2_render,&ability2_use)){
+                    kill_monster(monster_cell);
+                    CurrentGame->state = WALKING;
+                }
+            }break;
+        case '3':
+            if(ability1_use && ability2_use && ability3_use){
+                if(ability_three(CurrentGame->player,monster_cell->monster,&ability3_render,&ability3_use)){
+                    kill_monster(monster_cell);
+                    CurrentGame->state = WALKING;
+                }
+            }break;
+        case 'u':
+            use_item(CurrentGame->player);
+    }
+}
+
+void fight_render(GameState *CurrentGame, Monster *monster){
+    CurrentGame->state = FIGHTING;
+    Player *player = CurrentGame->player;
+
+    for(int row=0;row<(RENDER_HEIGHT);row++){
+        printf(" #");
+        for (int col=0; col<(RENDER_WIDTH); col++) {
+            if(row == RENDER_HEIGHT/2 && col == RENDER_WIDTH/4){
+                printf(PLAYER_STYLE "@" RESET);
+            }else if(row == RENDER_HEIGHT/2 && col == 3*RENDER_WIDTH/4){
+                if (monster->MonsterType == SKELLY) printf(MONSTER_STYLE"$"RESET);
+                else printf(MONSTER_STYLE"G"RESET);
+            }else if(row == RENDER_HEIGHT/2 && (col > RENDER_WIDTH/4 && col < 3*RENDER_WIDTH/4)){
+                if(ability1_render) printf(ABILITY1_STYLE" "RESET);
+                else if(ability2_render) printf(ABILITY2_STYLE" "RESET);
+                else if(ability3_render) printf(ABILITY3_STYLE" "RESET);
+                else printf(FLOOR_STYLE" "RESET);
+            }else{
+                printf(FLOOR_STYLE" "RESET);
+            }
+        }
+        printf("#\n");
+    }
+
+
+    fflush(stdout);
+}
 
 void render(GameState *CurrentGame){
     Cell **map = CurrentGame->map;
-    Player *player = CurrentGame->p;
+    Player *player = CurrentGame->player;
 
     printf("\e[2J");// Clear screen
     printf("\e[1;1H");//Move to upper left corner
@@ -83,7 +150,7 @@ void render(GameState *CurrentGame){
     for(int i=0;i<81;i++){printf("=");} printf("\n");
 
     printf(" SHADOW DUNGEON | Level: %d | Attempt: %d | State: %s\n", 
-            CurrentGame->level, CurrentGame->attempts, CurrentGame->state);
+            CurrentGame->level, CurrentGame->attempts, display_game_state(CurrentGame->state));
 
     for(int i=0;i<81;i++){printf("=");} printf("\n");
 
@@ -106,28 +173,30 @@ void render(GameState *CurrentGame){
     if (top_left_x < 0) top_left_x = 0;
     if (top_left_x > MAP_SIZE - RENDER_WIDTH) top_left_x = MAP_SIZE - RENDER_WIDTH;
 
-    for(int row=top_left_y;row<(top_left_y+RENDER_HEIGHT);row++){
-        printf(" #");
-        for (int col=top_left_x; col<(top_left_x+RENDER_WIDTH); col++) {
-            if(player->STATUS==STATUS_BLINDED) {printf(WALL_STYLE " " RESET);continue;}
-            Cell *here = &map[row][col];
-            monsterType testType = 3;
+    if(CurrentGame->state == WALKING){
+        for(int row=top_left_y;row<(top_left_y+RENDER_HEIGHT);row++){
+            printf(" #");
+            for (int col=top_left_x; col<(top_left_x+RENDER_WIDTH); col++) {
+                if(player->STATUS==STATUS_BLINDED) {printf(WALL_STYLE " " RESET);continue;}
+                Cell *here = &map[row][col];
 
-            if(is_monster_close(CurrentGame, row, col)){
-                //TODO: Make a game fighting render
+                if(here->x==player->x && here->y == player->y) printf(PLAYER_STYLE "@" RESET);
+                else if(here->monster) {
+                    if (here->monster->MonsterType == SKELLY) printf(MONSTER_STYLE"$"RESET);
+                    else printf(MONSTER_STYLE"G"RESET);
+                }
+                else if(here->item) printf(ITEM_STYLE "!" RESET);
+                else if(here->type == CELL_TILE) printf(FLOOR_STYLE"." RESET);
+                if(here->type == CELL_WALL) printf(WALL_STYLE" " RESET);
             }
-
-            if(here->x==player->x && here->y == player->y) printf(PLAYER_STYLE "@" RESET);
-            else if(here->monster) {
-                if (testType == SKELLY) printf(MONSTER_STYLE"$"RESET);
-                else printf(MONSTER_STYLE"G"RESET);
-            }
-            else if(here->item) printf(ITEM_STYLE "!" RESET);
-            else if(here->type == CELL_TILE) printf(FLOOR_STYLE"." RESET);
-            if(here->type == CELL_WALL) printf(WALL_STYLE" " RESET);
-
+            printf("#\n");
         }
-        printf("#\n");
+    }
+
+    Cell *closest_monster = is_monster_close(CurrentGame, player->y, player->x);
+
+    if(closest_monster){
+        fight_render(CurrentGame, closest_monster->monster);
     }
 
 
@@ -142,7 +211,7 @@ void render(GameState *CurrentGame){
     printf("\e[%d;55H | Hero: %s",row++, player->name);
     printf("\e[%d;55H | HP: %0.2lf/100",row++, player->HP);
     printf("\e[%d;55H |  ",row++);
-    printf("\e[%d;55H | Atk: %0.2lf | Def: %0.2lf",row++, player->att,player->def);
+    printf("\e[%d;55H | Def: %0.2lf",row++,player->def);
     printf("\e[%d;55H | Status: %s",row++, status_name(player->STATUS));
     printf("\e[%d;55H |  ",row++);
     printf("\e[%d;55H | Inventory: ",row++);row = show_inventory(player,row,55);
@@ -150,6 +219,12 @@ void render(GameState *CurrentGame){
     printf("\e[%d;55H | Controls:",row++);
     printf("\e[%d;55H |  [WASD] Move",row++);
     printf("\e[%d;55H |  [u] Use Item",row++);
+    printf("\e[%d;55H |  [1] Ability 1 (atk 15)",row++);
+    printf("\e[%d;55H |  [2] Ability 2 (atk 20)",row++);
+    printf("\e[%d;55H |  [3] Ability 3 (atk 10)",row++);
+    printf("\e[%d;55H |  ",row++);
+    if(closest_monster) printf("\e[%d;55H |  Monster's Health: %0.2lf",row++,closest_monster->monster->HP);
+    printf("\e[%d;55H |  ",row++);
     printf("\e[%d;55H |  [s] Save Game",row++);
     printf("\e8");
 
@@ -163,9 +238,9 @@ void GameRunning(volatile bool *run){
 
     Player *player = newPlayer("ShadowKnight",0, 0); //First up create player at 0,0
     if (!player) run = false; // We need to make sure 0,0 is always a walkable tile
-    else CurrentGame.p = player;
+    else CurrentGame.player = player;
 
-    CurrentGame.level = 1; CurrentGame.state = "Playing"; CurrentGame.attempts = 1;
+    CurrentGame.level = 1; CurrentGame.state = WALKING; CurrentGame.attempts = 1;
 
     const char *lev = "maps/level";
     const char *suff = ".map";
@@ -190,8 +265,15 @@ void GameRunning(volatile bool *run){
 
     while(*run){
         int key = read_input();
-        player_movement(CurrentGame.p, key,CurrentGame.map);
+        if(CurrentGame.state == WALKING) player_movement(CurrentGame.player, key,CurrentGame.map);
+        else {
+            fight_input(&CurrentGame, 
+                    is_monster_close(&CurrentGame, player->y, player->x),
+                    key);
+        }
+
         render(&CurrentGame);
+
         if(player->STATUS != STATUS_NORMAL){
             printf("Effect timer: %0.2lf\n", status_countdown/(double)FPS);
             status_countdown--;
@@ -200,6 +282,33 @@ void GameRunning(volatile bool *run){
                 status_countdown=THIRTY_TIMER;
             }
         }
+
+        if (!ability1_use) {
+            printf("1. COOLDOWN: %0.2lf ", ABILITY_1_TIMER/(double)FPS);
+            ABILITY_1_TIMER--;
+            if(ABILITY_1_TIMER<=8*FPS) ability1_render = false;
+            if(ABILITY_1_TIMER<0){
+                ability1_use = true;
+                ABILITY_1_TIMER = 10*(FPS);
+            }
+        }if (!ability2_use) {
+            printf("2. COOLDOWN: %0.2lf ", ABILITY_2_TIMER/(double)FPS);
+            ABILITY_2_TIMER--;
+            if(ABILITY_2_TIMER<=10*FPS) ability2_render = false;
+            if(ABILITY_2_TIMER<0){
+                ABILITY_2_TIMER = 13*FPS;
+                ability2_use = true;
+            }
+        }if (!ability3_use) {
+            printf("1. COOLDOWN: %0.2lf ", ABILITY_3_TIMER/(double)FPS);
+            ABILITY_3_TIMER--;
+            if(ABILITY_3_TIMER<=3*FPS) ability3_render = false;
+            if(ABILITY_3_TIMER<=0){
+                ABILITY_3_TIMER = 5*FPS;
+                ability3_use = true;
+            }
+        }
+
         fflush(stdout);
 
         req.tv_nsec=(1/((double)FPS))*1000000000; // 0.1 seconds
