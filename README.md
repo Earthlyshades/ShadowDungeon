@@ -2,7 +2,7 @@
 
 ## <p align="center"> A turn-based terminal game fully in C <p>
 
-###Compilation & Running
+### Compilation & Running
 #### Linux
 When in the root dir, run 
 ```
