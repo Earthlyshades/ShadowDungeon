@@ -2,4 +2,16 @@
 
 ## <p align="center"> A turn-based terminal game fully in C <p>
 
-lorem ipsumyass 
+###Compilation & Running
+#### Linux
+When in the root dir, run 
+```
+make
+```
+then run
+```
+./ShadowDungeon.exe
+```
+
+####Windows
+🤷‍♂️
