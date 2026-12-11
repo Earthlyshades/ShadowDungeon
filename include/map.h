@@ -20,7 +20,7 @@ Cell *makeCell(CellType,int x,int y);
 void toggleVisibility(Cell*);
 
 void load_items_to_map(Cell**);
-Cell **load_map(const char *);
+Cell **load_map(int);
 void free_map(Cell**);
 
 void load_monsters_to_map(Cell**, int,int*);

@@ -103,6 +103,7 @@ void fight_input(GameState *CurrentGame,Cell *monster_cell, int key){
             if(ability1_use && ability2_use && ability3_use){
                 if(ability_one(CurrentGame->player,monster_cell->monster,&ability1_render,&ability1_use)){
                     kill_monster(monster_cell);
+                    CurrentGame->number_of_monsters--;
                     CurrentGame->state = WALKING;
                 }
             }break;
@@ -110,6 +111,7 @@ void fight_input(GameState *CurrentGame,Cell *monster_cell, int key){
             if(ability1_use && ability2_use && ability3_use){
                 if(ability_two(CurrentGame->player,monster_cell->monster,&ability2_render,&ability2_use)){
                     kill_monster(monster_cell);
+                    CurrentGame->number_of_monsters--;
                     CurrentGame->state = WALKING;
                 }
             }break;
@@ -117,6 +119,7 @@ void fight_input(GameState *CurrentGame,Cell *monster_cell, int key){
             if(ability1_use && ability2_use && ability3_use){
                 if(ability_three(CurrentGame->player,monster_cell->monster,&ability3_render,&ability3_use)){
                     kill_monster(monster_cell);
+                    CurrentGame->number_of_monsters--;
                     CurrentGame->state = WALKING;
                 }
             }break;
@@ -250,6 +253,8 @@ void render(GameState *CurrentGame){
     printf("\e[%d;55H |  ",row++);
     if(closest_monster) printf("\e[%d;55H |  Monster's Health: %0.2lf",row++,closest_monster->monster->HP);
     printf("\e[%d;55H |  ",row++);
+    printf("\e[%d;55H |  Remaining Monsters: %d",row++, CurrentGame->number_of_monsters);
+    printf("\e[%d;55H |  ",row++);
     printf("\e[%d;55H |  [s] Save Game",row++);
     printf("\e8");
 
@@ -267,14 +272,7 @@ void GameRunning(volatile bool *run){
 
     CurrentGame.level = 1; CurrentGame.state = WALKING; CurrentGame.attempts = 1;
 
-    const char *lev = "maps/level";
-    const char *suff = ".map";
-    char buff[50];
-
-    // Safely format and concatenate into 'result'
-    snprintf(buff, sizeof(buff), "%s%d%s", lev, CurrentGame.level, suff);
-
-    Cell **map = load_map(buff);
+    Cell **map = load_map(CurrentGame.level);
     if(!map) run = false;
     else CurrentGame.map = map;
 
@@ -340,6 +338,20 @@ void GameRunning(volatile bool *run){
                 MONSTER_TIMER = 6*FPS;
                 CLOSEST_MONSTER_FIGHT = true;
             }
+        }
+
+        if(CurrentGame.number_of_monsters <= 0){
+            CurrentGame.player->x = 0; CurrentGame.player->y =0;
+            free_map(CurrentGame.map);
+            Cell **map = load_map(++CurrentGame.level);
+            if(!map) run = false;
+            else CurrentGame.map = map;
+
+            int monster_count;
+            load_monsters_to_map(CurrentGame.map, CurrentGame.level, &monster_count);
+            CurrentGame.number_of_monsters = monster_count;
+
+            CurrentGame.player->HP=PLAYER_HP;
         }
 
         fflush(stdout);

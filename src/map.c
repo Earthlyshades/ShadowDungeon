@@ -52,7 +52,15 @@ void load_items_to_map(Cell **map){
     }
 }
 
-Cell **load_map(const char *fileName){
+Cell **load_map(int level){
+    const char *lev = "maps/level";
+    const char *suff = ".map";
+    char name[50];
+
+    // Safely format and concatenate into 'buff'
+    snprintf(name, sizeof(name), "%s%d%s", lev, level, suff);
+
+
     Cell **grid = malloc(MAP_SIZE*sizeof(Cell*));
     if(!grid) {printf("Error making grid.\n"); return NULL;}
 
@@ -61,7 +69,7 @@ Cell **load_map(const char *fileName){
         if(!grid[i]) {printf("Error making grid.\n"); return NULL;}
     }
 
-    FILE *file1 = fopen(fileName, "r");
+    FILE *file1 = fopen(name, "r");
     if (!file1) {printf("Error opening file.\n"); return NULL;}
     for (int row = 0; row < MAP_SIZE; row++){
         for (int col = 0; col < MAP_SIZE; col++){
@@ -93,7 +101,7 @@ Cell **load_map(const char *fileName){
 }
 
 void load_monsters_to_map(Cell **map, int level, int *out_count){
-    int count = 20*level*1.4; int placed = 0, attempts = 0;
+    int count = 10*level*1.4; int placed = 0, attempts = 0;
     while (placed < count && attempts < 10000){
         attempts++;
         int y = rand() % MAP_SIZE;

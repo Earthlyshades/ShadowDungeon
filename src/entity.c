@@ -66,14 +66,6 @@ bool dealDamageByPlayer_check_dead(Player *p, Monster *monster){
 }
 
 bool ability_one(Player *player, Monster *monster,bool *rendering_ability,bool *ability_usable){
-    player->att = 15;
-    bool dead = dealDamageByPlayer_check_dead(player, monster);    
-    *ability_usable =false;
-    *rendering_ability = true;
-    return dead;
-}
-
-bool ability_two(Player *player, Monster *monster,bool *rendering_ability, bool *ability_usable){
     player->att = 20;
     bool dead = dealDamageByPlayer_check_dead(player, monster);    
     *ability_usable =false;
@@ -81,8 +73,16 @@ bool ability_two(Player *player, Monster *monster,bool *rendering_ability, bool 
     return dead;
 }
 
+bool ability_two(Player *player, Monster *monster,bool *rendering_ability, bool *ability_usable){
+    player->att = 25;
+    bool dead = dealDamageByPlayer_check_dead(player, monster);    
+    *ability_usable =false;
+    *rendering_ability = true;
+    return dead;
+}
+
 bool ability_three(Player *player, Monster *monster,bool *rendering_ability,bool *ability_usable){
-    player->att = 10;
+    player->att = 15;
     bool dead = dealDamageByPlayer_check_dead(player, monster);
     *ability_usable =false;
     *rendering_ability = true;
