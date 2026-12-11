@@ -1,6 +1,6 @@
 # <h1 align="center">***Shadow Dungeon***</h1>
 
-## <p align="center"> A turn-based terminal game fully in C <p>
+## <p align="center"> A terminal game fully in C <p>
 
 ### Compilation & Running
 #### Linux
