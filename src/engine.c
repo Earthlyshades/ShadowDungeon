@@ -3,9 +3,11 @@
 #include "../include/config.h"
 #include <signal.h>
 #include <stdbool.h>
+// #include <stdexcept>
 #include <stdio.h>
 // #include <stdlib.h>
 // #include <stdlib.h>
+#include <stdlib.h>
 #include <sys/cdefs.h>
 #include <time.h>
 #include <unistd.h>
@@ -16,6 +18,7 @@ static int status_countdown = THIRTY_TIMER;
 int ABILITY_1_TIMER = 10*(FPS);
 int ABILITY_2_TIMER = 13*(FPS);
 int ABILITY_3_TIMER = 5*(FPS);
+int MONSTER_TIMER = 6*FPS;
 
 const char *display_game_state(playerStates state){
     if (state == WALKING ) return "Walking";
@@ -61,6 +64,8 @@ void player_movement(Player *p, int key, Cell **map){
     if (here->item && add_to_inventory(p, here->item)) here->item = NULL;
 }
 
+bool CLOSEST_MONSTER_FIGHT = true;
+
 Cell *is_monster_close(GameState *CurrentGame, int row, int col){
     Cell **map = CurrentGame->map;
 
@@ -77,9 +82,17 @@ Cell *is_monster_close(GameState *CurrentGame, int row, int col){
     return NULL;
 }
 
+void kill_player(GameState *CurrentGame, Cell *monster_cell){
+    CurrentGame->state = WALKING;
+    kill_monster(monster_cell);
+    free(CurrentGame->player);
+    free_map(CurrentGame->map);
+}
+
 bool ability1_render = false;
 bool ability2_render = false;
 bool ability3_render = false;
+bool monster_ability_render = false;
 bool ability1_use = true;
 bool ability2_use = true;
 bool ability3_use = true;
@@ -112,9 +125,19 @@ void fight_input(GameState *CurrentGame,Cell *monster_cell, int key){
     }
 }
 
+void monster_fight(GameState *CurrentGame, Cell *monster_cell){
+    if(CLOSEST_MONSTER_FIGHT){
+        if(dealDamageToPlayer_check_dead(CurrentGame->player, monster_cell->monster)){
+            kill_player(CurrentGame, monster_cell);
+        }
+        CLOSEST_MONSTER_FIGHT = false;
+        monster_ability_render = true;
+    }
+}
+
+
 void fight_render(GameState *CurrentGame, Monster *monster){
     CurrentGame->state = FIGHTING;
-    Player *player = CurrentGame->player;
 
     for(int row=0;row<(RENDER_HEIGHT);row++){
         printf(" #");
@@ -128,6 +151,7 @@ void fight_render(GameState *CurrentGame, Monster *monster){
                 if(ability1_render) printf(ABILITY1_STYLE" "RESET);
                 else if(ability2_render) printf(ABILITY2_STYLE" "RESET);
                 else if(ability3_render) printf(ABILITY3_STYLE" "RESET);
+                else if(monster_ability_render) printf(MONSTER_STYLE"-"RESET);
                 else printf(FLOOR_STYLE" "RESET);
             }else{
                 printf(FLOOR_STYLE" "RESET);
@@ -197,6 +221,7 @@ void render(GameState *CurrentGame){
 
     if(closest_monster){
         fight_render(CurrentGame, closest_monster->monster);
+        monster_fight(CurrentGame, closest_monster);
     }
 
 
@@ -306,6 +331,14 @@ void GameRunning(volatile bool *run){
             if(ABILITY_3_TIMER<=0){
                 ABILITY_3_TIMER = 5*FPS;
                 ability3_use = true;
+            }
+        }if (!CLOSEST_MONSTER_FIGHT) {
+            printf("Monster Cooldown: %0.2lf ", MONSTER_TIMER/(double)FPS);
+            MONSTER_TIMER--;
+            if(MONSTER_TIMER<=3*FPS) monster_ability_render = false;
+            if(MONSTER_TIMER<=0){
+                MONSTER_TIMER = 6*FPS;
+                CLOSEST_MONSTER_FIGHT = true;
             }
         }
 

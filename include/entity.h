@@ -33,6 +33,7 @@ typedef enum {SKELLY, GOBLIN} monsterType;
 typedef struct monster{
     monsterType MonsterType;
     int x,y;
+    bool fight;
 
     double HP;
     double att, def;

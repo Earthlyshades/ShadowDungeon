@@ -1,4 +1,5 @@
 #include "../include/entity.h"
+#include "../include/config.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,8 +8,8 @@ Player *newPlayer(const char *name,int Ox,int Oy){
     Player *n = malloc(sizeof(Player));
     if(!n){printf("Error making new player.\n"); return NULL;}
 
-    n->att = 20; n->def = 10;
-    n->STATUS = 0; n->HP = 100;
+    n->att = 20; n->def = PLAYER_DEFENCE;
+    n->STATUS = 0; n->HP = PLAYER_HP;
     n->x = Ox; n->y = Oy; n->name = name;
     n->inventory = NULL; n->inv_count = 0;
 
@@ -21,12 +22,12 @@ Monster *newMonster(monsterType mType, int Ox, int Oy){
     Monster *n = malloc(sizeof(Monster));
     if(!n) {printf("Error creating a new monster.\n"); return NULL;}
 
-    n->MonsterType = mType; n->x = Ox; n->y=Oy;
+    n->MonsterType = mType; n->x = Ox; n->y=Oy; n->fight=true;
 
     if(n->MonsterType == SKELLY){
-        n->att = 5; n->def = 7; n->HP = 20;
+        n->att = SKELLY_ATTACK; n->def = SKELLY_DEFENCE; n->HP = SKELLY_HP;
     } else if (n->MonsterType == GOBLIN){
-        n->att = 10; n->def = 3; n->HP = 30;
+        n->att = GOBLIN_ATTACK; n->def = GOBLIN_DEFENCE; n->HP = GOBLIN_HP;
     }
 
     return n;
@@ -34,7 +35,7 @@ Monster *newMonster(monsterType mType, int Ox, int Oy){
 
 bool dealDamageToPlayer_check_dead(Player *player, Monster *monster){
     double damage = monster->att;
-    double defense_muliplier = ((player->def)/15.0)*0.5;
+    double defense_muliplier = 1-((player->def)/MAX_DEFENCE)*(double)MAX_DEFENCE_REDUCTION;
 
     if (player->STATUS & STATUS_SHIELDED) damage*= 0.8;
     if (player->STATUS & STATUS_POISONED) damage*= 1.2;
@@ -50,7 +51,7 @@ bool dealDamageToPlayer_check_dead(Player *player, Monster *monster){
 
 bool dealDamageByPlayer_check_dead(Player *p, Monster *monster){
     double damage = p->att;
-    double defense_muliplier = ((monster->def)/15.0)*0.5;
+    double defense_muliplier = 1-((monster->def)/MAX_DEFENCE)*(double)MAX_DEFENCE_REDUCTION;
 
     if (p->STATUS & STATUS_STRENGTHENED) damage *= 1.2;
     if (p->STATUS & STATUS_WEAK) damage *= 0.8;

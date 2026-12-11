@@ -1,3 +1,6 @@
+//GENERAL CONFIGS FOR THE GAME
+
+//Render configs
 #define FPS 120
 
 #define MAP_SIZE 100
@@ -14,3 +17,20 @@
 #define ABILITY1_STYLE "\033[48;5;94m\033[38;5;180m"    // dark amber bg, light tan char
 #define ABILITY2_STYLE "\033[48;5;24m\033[38;5;110m"    // deep blue bg, soft blue char
 #define ABILITY3_STYLE "\033[48;5;54m\033[38;5;140m"    // dark purple bg, lavender char
+
+
+//Entity defaults
+#define PLAYER_HP 100
+#define PLAYER_DEFENCE 10
+
+#define SKELLY_HP 20
+#define SKELLY_ATTACK 5
+#define SKELLY_DEFENCE 10
+
+#define GOBLIN_HP 30
+#define GOBLIN_ATTACK 7
+#define GOBLIN_DEFENCE 3
+
+#define MAX_DEFENCE 20
+#define MAX_DEFENCE_REDUCTION 0.5f
+
