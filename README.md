@@ -2,16 +2,4 @@
 
 ## <p align="center"> A terminal game fully in C <p>
 
-### Compilation & Running
-#### Linux
-When in the root dir, run 
-```
-make
-```
-then run
-```
-./ShadowDungeon
-```
-
-#### Windows
-🤷‍♂️
+lorem ipsumyass 
