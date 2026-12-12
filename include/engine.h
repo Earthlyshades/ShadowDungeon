@@ -42,3 +42,5 @@ void fight_input(GameState *CurrentGame,Cell *monster_cell, int key);
 void fight_render(GameState *CurrentGame, Monster *);
 
 void render(GameState*);
+
+void cleanup(GameState *CurrentGame);

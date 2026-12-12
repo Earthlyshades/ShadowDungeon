@@ -82,11 +82,9 @@ Cell *is_monster_close(GameState *CurrentGame, int row, int col){
     return NULL;
 }
 
-void kill_player(GameState *CurrentGame, Cell *monster_cell){
+void kill_player(GameState *CurrentGame){
     CurrentGame->state = WALKING;
-    kill_monster(monster_cell);
     free(CurrentGame->player);
-    free_map(CurrentGame->map);
 }
 
 bool ability1_render = false;
@@ -131,7 +129,7 @@ void fight_input(GameState *CurrentGame,Cell *monster_cell, int key){
 void monster_fight(GameState *CurrentGame, Cell *monster_cell){
     if(CLOSEST_MONSTER_FIGHT){
         if(dealDamageToPlayer_check_dead(CurrentGame->player, monster_cell->monster)){
-            kill_player(CurrentGame, monster_cell);
+            kill_player(CurrentGame);
         }
         CLOSEST_MONSTER_FIGHT = false;
         monster_ability_render = true;
@@ -174,12 +172,12 @@ void render(GameState *CurrentGame){
     printf("\e[2J");// Clear screen
     printf("\e[1;1H");//Move to upper left corner
 
-    for(int i=0;i<81;i++){printf("=");} printf("\n");
+    for(int i=0;i<(RENDER_WIDTH+31);i++){printf("=");} printf("\n");
 
     printf(" SHADOW DUNGEON | Level: %d | Attempt: %d | State: %s\n", 
             CurrentGame->level, CurrentGame->attempts, display_game_state(CurrentGame->state));
 
-    for(int i=0;i<81;i++){printf("=");} printf("\n");
+    for(int i=0;i<(RENDER_WIDTH+31);i++){printf("=");} printf("\n");
 
     printf(" X: %d Y: %d", player->x,player->y);
     
@@ -236,26 +234,26 @@ void render(GameState *CurrentGame){
 
     int row = 4;
     printf("\e7");
-    printf("\e[%d;55H | Hero: %s",row++, player->name);
-    printf("\e[%d;55H | HP: %0.2lf/100",row++, player->HP);
-    printf("\e[%d;55H |  ",row++);
-    printf("\e[%d;55H | Def: %0.2lf",row++,player->def);
-    printf("\e[%d;55H | Status: %s",row++, status_name(player->STATUS));
-    printf("\e[%d;55H |  ",row++);
-    printf("\e[%d;55H | Inventory: ",row++);row = show_inventory(player,row,55);
-    printf("\e[%d;55H |  ",row++);
-    printf("\e[%d;55H | Controls:",row++);
-    printf("\e[%d;55H |  [WASD] Move",row++);
-    printf("\e[%d;55H |  [u] Use Item",row++);
-    printf("\e[%d;55H |  [1] Ability 1 (atk 15)",row++);
-    printf("\e[%d;55H |  [2] Ability 2 (atk 20)",row++);
-    printf("\e[%d;55H |  [3] Ability 3 (atk 10)",row++);
-    printf("\e[%d;55H |  ",row++);
-    if(closest_monster) printf("\e[%d;55H |  Monster's Health: %0.2lf",row++,closest_monster->monster->HP);
-    printf("\e[%d;55H |  ",row++);
-    printf("\e[%d;55H |  Remaining Monsters: %d",row++, CurrentGame->number_of_monsters);
-    printf("\e[%d;55H |  ",row++);
-    printf("\e[%d;55H |  [s] Save Game",row++);
+    printf("\e[%d;%dH | Hero: %s",row++,RENDER_WIDTH+5, player->name);
+    printf("\e[%d;%dH | HP: %0.2lf/100",row++,RENDER_WIDTH+5, player->HP);
+    printf("\e[%d;%dH |  ",row++,RENDER_WIDTH+5);
+    printf("\e[%d;%dH | Def: %0.2lf",row++,RENDER_WIDTH+5,player->def);
+    printf("\e[%d;%dH | Status: %s",row++,RENDER_WIDTH+5, status_name(player->STATUS));
+    printf("\e[%d;%dH |  ",row++,RENDER_WIDTH+5);
+    printf("\e[%d;%dH | Inventory: ",row++,RENDER_WIDTH+5);row = show_inventory(player,row,RENDER_WIDTH+5);
+    printf("\e[%d;%dH |  ",row++,RENDER_WIDTH+5);
+    printf("\e[%d;%dH | Controls:",row++,RENDER_WIDTH+5);
+    printf("\e[%d;%dH |  [WASD] Move",row++,RENDER_WIDTH+5);
+    printf("\e[%d;%dH |  [u] Use Item",row++,RENDER_WIDTH+5);
+    printf("\e[%d;%dH |  [1] Ability 1 (atk 15)",row++,RENDER_WIDTH+5);
+    printf("\e[%d;%dH |  [2] Ability 2 (atk 20)",row++,RENDER_WIDTH+5);
+    printf("\e[%d;%dH |  [3] Ability 3 (atk 10)",row++,RENDER_WIDTH+5);
+    printf("\e[%d;%dH |  ",row++,RENDER_WIDTH+5);
+    if(closest_monster) printf("\e[%d;%dH |  Monster's Health: %0.2lf",row++,RENDER_WIDTH+5,closest_monster->monster->HP);
+    printf("\e[%d;%dH |  ",row++,RENDER_WIDTH+5);
+    printf("\e[%d;%dH |  Remaining Monsters: %d",row++,RENDER_WIDTH+5, CurrentGame->number_of_monsters);
+    printf("\e[%d;%dH |  ",row++,RENDER_WIDTH+5);
+    printf("\e[%d;%dH |  [s] Save Game",row++,RENDER_WIDTH+5);
     printf("\e8");
 
 
@@ -271,13 +269,14 @@ void GameRunning(volatile bool *run){
     else CurrentGame.player = player;
 
     CurrentGame.level = 1; CurrentGame.state = WALKING; CurrentGame.attempts = 1;
+    if(CurrentGame.level!=1)CurrentGame.player->HP =PLAYER_HP*(1+0.3*CurrentGame.level);
 
     Cell **map = load_map(CurrentGame.level);
     if(!map) run = false;
     else CurrentGame.map = map;
 
     int monster_count;
-    load_monsters_to_map(CurrentGame.map, CurrentGame.level,&monster_count);
+    load_monsters_to_map(CurrentGame.map, CurrentGame.level, &monster_count);
     CurrentGame.number_of_monsters = monster_count;
 
     struct timespec req = {};
@@ -351,7 +350,7 @@ void GameRunning(volatile bool *run){
             load_monsters_to_map(CurrentGame.map, CurrentGame.level, &monster_count);
             CurrentGame.number_of_monsters = monster_count;
 
-            CurrentGame.player->HP=PLAYER_HP;
+            CurrentGame.player->HP=PLAYER_HP*(1+0.3*CurrentGame.level);
         }
 
         fflush(stdout);
@@ -359,4 +358,11 @@ void GameRunning(volatile bool *run){
         req.tv_nsec=(1/((double)FPS))*1000000000; // 0.1 seconds
         nanosleep(&req, &rem);
     }
+    cleanup(&CurrentGame);
+}
+
+void cleanup(GameState *CurrentGame){
+    if(CurrentGame->map)free_map(CurrentGame->map);
+    if(CurrentGame->player)kill_player(CurrentGame);
+    if(!CurrentGame->map)free(CurrentGame);
 }

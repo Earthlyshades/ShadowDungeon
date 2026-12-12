@@ -4,8 +4,8 @@
 #define FPS 120
 
 #define MAP_SIZE 100
-#define RENDER_WIDTH 50
-#define RENDER_HEIGHT 18
+#define RENDER_WIDTH 75
+#define RENDER_HEIGHT 30
 
 #define RESET        "\033[0m"
 #define FLOOR_STYLE  "\033[48;5;234m\033[38;5;240m"        // near-black bg, dim gray dot

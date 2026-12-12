@@ -1,5 +1,17 @@
 # <h1 align="center">***Shadow Dungeon***</h1>
 
-## <p align="center"> A turn-based terminal game fully in C <p>
+## <p align="center"> A terminal game fully in C <p>
 
-lorem ipsumyass 
+### Compilation & Running
+#### Linux
+When in the root dir, run 
+```
+make
+```
+then run
+```
+./ShadowDungeon
+```
+
+#### Windows
+🤷‍♂️

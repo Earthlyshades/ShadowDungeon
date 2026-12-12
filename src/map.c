@@ -25,7 +25,7 @@ void free_map(Cell **map){
         if (map[row]) { // Only start looping if the row exists and has columns
             for (int col = 0; col < MAP_SIZE; col++){
                 free(map[row][col].item);
-                free(map[row][col].monster);
+                kill_monster(&map[row][col]);
             }
         }
         free(map[row]);
@@ -121,6 +121,8 @@ void load_monsters_to_map(Cell **map, int level, int *out_count){
 }
 
 void kill_monster(Cell *c){
-    free(c->monster);
-    c->monster = NULL;
+    if(c->monster){
+        free(c->monster);
+        c->monster = NULL;
+    }else return;
 }
